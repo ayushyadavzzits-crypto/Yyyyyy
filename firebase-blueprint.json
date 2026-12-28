@@ -1,0 +1,245 @@
+{
+  "entities": {
+    "Lead": {
+      "title": "Lead",
+      "description": "A local business prospect tracked in Vortex SalesDesk.",
+      "type": "object",
+      "properties": {
+        "owner_id": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workspace owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Business or contact display name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "business_type": {
+          "type": "string",
+          "description": "Local business category such as Gym, Salon, Cafe, Driving School, or Clinic.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "city": {
+          "type": "string",
+          "description": "City of the business prospect.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "phone_e164": {
+          "type": "string",
+          "description": "Validated Indian phone number in E.164 format (+91XXXXXXXXXX).",
+          "minLength": 13,
+          "maxLength": 13,
+          "pattern": "^\\+91[6-9]\\d{9}$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Pipeline stage for the lead.",
+          "enum": ["New", "Warm", "Hot", "Closed", "DNC"]
+        },
+        "source": {
+          "type": "string",
+          "description": "Acquisition channel such as Instagram DM, Referral, Walk-in, or Demo Form.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "consent_checked": {
+          "type": "boolean",
+          "description": "Whether the prospect explicitly opted in to WhatsApp contact."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Private sales notes.",
+          "maxLength": 1000
+        },
+        "ai_summary": {
+          "type": "string",
+          "description": "Latest concise summary from AI classification.",
+          "maxLength": 600
+        },
+        "hot_reason": {
+          "type": "string",
+          "description": "Reason why the lead was flagged Hot for a closing call.",
+          "maxLength": 300
+        },
+        "ai_paused": {
+          "type": "boolean",
+          "description": "Manual takeover toggle pausing AI drafting for this thread."
+        },
+        "is_demo": {
+          "type": "boolean",
+          "description": "Marks pre-seeded demo leads with fake numbers."
+        },
+        "last_message_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest message or interaction."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the lead was created."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "owner_id",
+        "name",
+        "business_type",
+        "city",
+        "phone_e164",
+        "status",
+        "source",
+        "consent_checked",
+        "notes",
+        "ai_summary",
+        "hot_reason",
+        "ai_paused",
+        "is_demo",
+        "last_message_at",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A WhatsApp thread message associated with a lead.",
+      "type": "object",
+      "properties": {
+        "owner_id": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workspace owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lead_id": {
+          "type": "string",
+          "description": "Parent lead document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sender": {
+          "type": "string",
+          "description": "Origin of the message.",
+          "enum": ["client", "ai_draft", "sent_by_ayush"]
+        },
+        "content": {
+          "type": "string",
+          "description": "Plain text message body.",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "language": {
+          "type": "string",
+          "description": "Detected or authored language.",
+          "enum": ["hinglish", "hindi", "english"]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the message was stored."
+        }
+      },
+      "required": ["owner_id", "lead_id", "sender", "content", "language", "created_at"]
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "Workspace profile, AI tone, operating mode, and outreach template settings.",
+      "type": "object",
+      "properties": {
+        "owner_id": {
+          "type": "string",
+          "description": "Firebase Auth UID of the workspace owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "agency_name": {
+          "type": "string",
+          "description": "Agency name displayed in outreach messages.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "founder_name": {
+          "type": "string",
+          "description": "Founder name displayed in scripts and messages.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "default_demo_url": {
+          "type": "string",
+          "description": "Optional portfolio or past-work preview URL.",
+          "maxLength": 300
+        },
+        "ai_tone": {
+          "type": "string",
+          "description": "Preferred AI reply tone.",
+          "enum": ["friendly-professional", "warm-local", "crisp-direct"]
+        },
+        "mode": {
+          "type": "string",
+          "description": "Active workspace mode.",
+          "enum": ["hybrid", "sandbox_api"]
+        },
+        "whatsapp_graph_version": {
+          "type": "string",
+          "description": "Meta Graph API version string.",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "outreach_template": {
+          "type": "string",
+          "description": "Editable WhatsApp Cloud API template body using {{1}} and {{2}}.",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "demo_seeded": {
+          "type": "boolean",
+          "description": "Flag preventing repeated automatic demo seeding."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last settings update."
+        }
+      },
+      "required": [
+        "owner_id",
+        "agency_name",
+        "founder_name",
+        "default_demo_url",
+        "ai_tone",
+        "mode",
+        "whatsapp_graph_version",
+        "outreach_template",
+        "demo_seeded",
+        "updated_at"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Private collection of local business leads owned by the authenticated user."
+    },
+    "/users/{userId}/leads/{leadId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Ordered WhatsApp thread messages belonging to a specific lead."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/Settings" },
+      "description": "Agency configuration, AI rules, and Cloud API template preview settings."
+    }
+  }
+}

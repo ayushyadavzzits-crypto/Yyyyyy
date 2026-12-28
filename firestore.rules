@@ -1,0 +1,204 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLead(data, userId) {
+      return data.keys().hasAll([
+          'owner_id', 'name', 'business_type', 'city', 'phone_e164',
+          'status', 'source', 'consent_checked', 'notes', 'ai_summary',
+          'hot_reason', 'ai_paused', 'is_demo', 'last_message_at',
+          'created_at', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'owner_id', 'name', 'business_type', 'city', 'phone_e164',
+          'status', 'source', 'consent_checked', 'notes', 'ai_summary',
+          'hot_reason', 'ai_paused', 'is_demo', 'last_message_at',
+          'created_at', 'updated_at'
+        ])
+        && data.owner_id is string && data.owner_id == userId
+        && data.owner_id.size() >= 1 && data.owner_id.size() <= 128
+        && data.owner_id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.business_type is string && data.business_type.size() >= 1 && data.business_type.size() <= 80
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.phone_e164 is string && data.phone_e164.size() == 13
+        && data.phone_e164.matches('^\\+91[6-9]\\d{9}$')
+        && data.status in ['New', 'Warm', 'Hot', 'Closed', 'DNC']
+        && data.source is string && data.source.size() >= 1 && data.source.size() <= 60
+        && data.consent_checked is bool
+        && data.notes is string && data.notes.size() <= 1000
+        && data.ai_summary is string && data.ai_summary.size() <= 600
+        && data.hot_reason is string && data.hot_reason.size() <= 300
+        && data.ai_paused is bool
+        && data.is_demo is bool
+        && data.last_message_at is timestamp
+        && data.created_at is timestamp
+        && data.updated_at is timestamp;
+    }
+
+    function isValidMessage(data, userId, leadId) {
+      return data.keys().hasAll([
+          'owner_id', 'lead_id', 'sender', 'content', 'language', 'created_at'
+        ])
+        && data.keys().hasOnly([
+          'owner_id', 'lead_id', 'sender', 'content', 'language', 'created_at'
+        ])
+        && data.owner_id is string && data.owner_id == userId
+        && data.owner_id.size() >= 1 && data.owner_id.size() <= 128
+        && data.owner_id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.lead_id is string && data.lead_id == leadId
+        && data.lead_id.size() >= 1 && data.lead_id.size() <= 128
+        && data.lead_id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.sender in ['client', 'ai_draft', 'sent_by_ayush']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 2000
+        && data.language in ['hinglish', 'hindi', 'english']
+        && data.created_at is timestamp;
+    }
+
+    function isValidSettings(data, userId) {
+      return data.keys().hasAll([
+          'owner_id', 'agency_name', 'founder_name', 'default_demo_url',
+          'ai_tone', 'mode', 'whatsapp_graph_version', 'outreach_template',
+          'demo_seeded', 'updated_at'
+        ])
+        && data.keys().hasOnly([
+          'owner_id', 'agency_name', 'founder_name', 'default_demo_url',
+          'ai_tone', 'mode', 'whatsapp_graph_version', 'outreach_template',
+          'demo_seeded', 'updated_at'
+        ])
+        && data.owner_id is string && data.owner_id == userId
+        && data.owner_id.size() >= 1 && data.owner_id.size() <= 128
+        && data.owner_id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.agency_name is string && data.agency_name.size() >= 1 && data.agency_name.size() <= 100
+        && data.founder_name is string && data.founder_name.size() >= 1 && data.founder_name.size() <= 100
+        && data.default_demo_url is string && data.default_demo_url.size() <= 300
+        && data.ai_tone in ['friendly-professional', 'warm-local', 'crisp-direct']
+        && data.mode in ['hybrid', 'sandbox_api']
+        && data.whatsapp_graph_version is string
+        && data.whatsapp_graph_version.size() >= 2 && data.whatsapp_graph_version.size() <= 20
+        && data.outreach_template is string
+        && data.outreach_template.size() >= 1 && data.outreach_template.size() <= 1024
+        && data.demo_seeded is bool
+        && data.updated_at is timestamp;
+    }
+
+    match /users/{userId}/leads/{leadId} {
+      allow get: if isOwner(userId) && isValidId(leadId) && existing().owner_id == request.auth.uid;
+      allow list: if isOwner(userId) && existing().owner_id == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(leadId)
+        && isValidLead(incoming(), userId)
+        && incoming().created_at == request.time
+        && incoming().updated_at == request.time
+        && incoming().last_message_at == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(leadId)
+        && isValidLead(incoming(), userId)
+        && existing().owner_id == request.auth.uid
+        && incoming().owner_id == existing().owner_id
+        && incoming().created_at == existing().created_at
+        && incoming().updated_at == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'hot_reason', 'ai_summary', 'last_message_at', 'updated_at'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'ai_paused', 'updated_at'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'business_type', 'city', 'phone_e164', 'source',
+            'consent_checked', 'notes', 'status', 'hot_reason', 'ai_summary',
+            'ai_paused', 'last_message_at', 'updated_at'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(leadId) && existing().owner_id == request.auth.uid;
+
+      match /messages/{messageId} {
+        allow get: if isOwner(userId)
+          && isValidId(leadId)
+          && isValidId(messageId)
+          && existing().owner_id == request.auth.uid;
+        allow list: if isOwner(userId) && existing().owner_id == request.auth.uid;
+
+        allow create: if isOwner(userId)
+          && isValidId(leadId)
+          && isValidId(messageId)
+          && isValidMessage(incoming(), userId, leadId)
+          && incoming().created_at == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/leads/$(leadId));
+
+        allow update: if isOwner(userId)
+          && isValidId(leadId)
+          && isValidId(messageId)
+          && isValidMessage(incoming(), userId, leadId)
+          && existing().owner_id == request.auth.uid
+          && incoming().owner_id == existing().owner_id
+          && incoming().lead_id == existing().lead_id
+          && incoming().created_at == existing().created_at
+          && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'sender', 'language']);
+
+        allow delete: if isOwner(userId)
+          && isValidId(leadId)
+          && isValidId(messageId)
+          && existing().owner_id == request.auth.uid;
+      }
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && isValidId(settingId) && existing().owner_id == request.auth.uid;
+      allow list: if isOwner(userId) && existing().owner_id == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(settingId)
+        && isValidSettings(incoming(), userId)
+        && incoming().updated_at == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(settingId)
+        && isValidSettings(incoming(), userId)
+        && existing().owner_id == request.auth.uid
+        && incoming().owner_id == existing().owner_id
+        && incoming().updated_at == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'agency_name', 'founder_name', 'default_demo_url', 'ai_tone',
+          'mode', 'whatsapp_graph_version', 'outreach_template',
+          'demo_seeded', 'updated_at'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}

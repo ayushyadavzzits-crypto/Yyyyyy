@@ -1,0 +1,6 @@
+{
+  "name": "Vortex SalesDesk",
+  "description": "Mobile-first WhatsApp AI Sales Assistant and Lead Tracker for Vortex Creativity by Ayush Yadav in Varanasi, India.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

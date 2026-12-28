@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-wa-bg: #0B141A;
+  --color-wa-surface: #111B21;
+  --color-wa-elevated: #182229;
+  --color-wa-hover: #202C33;
+  --color-wa-border: #222E35;
+  --color-wa-emerald: #00A884;
+  --color-wa-emerald-dark: #005C4B;
+  --color-wa-text: #E9EDEF;
+  --color-wa-muted: #8696A0;
+  --color-wa-amber: #F59E0B;
+  --color-wa-coral: #F25C54;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #0B141A;
+    color: #E9EDEF;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    &:focus-visible {
+      outline: 2px solid #00A884;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.chat-wallpaper {
+  background-color: #0B141A;
+  background-image: radial-gradient(rgba(134, 150, 160, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
